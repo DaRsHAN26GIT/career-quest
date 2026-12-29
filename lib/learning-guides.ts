@@ -20,9 +20,9 @@ const dsaSheet = "https://takeuforward.org/prep-hub/strivers-a2z-dsa-sheet";
 const leetcode = "https://leetcode.com/problemset/";
 const sqlBolt = "https://sqlbolt.com/";
 const sql50 = "https://leetcode.com/studyplan/top-sql-50/";
-const thmPreSecurity = "https://tryhackme.com/path/outline/presecurity";
+const thmPreSecurity = "https://tryhackme.com/path/outline/beginner";
 const thmCyber101 = "https://tryhackme.com/path/outline/cybersecurity101";
-const thmSoc = "https://tryhackme.com/path/outline/blueteam";
+const thmSoc = "https://tryhackme.com/path/outline/soclevel1";
 const bandit = "https://overthewire.org/wargames/bandit/";
 const portSwigger = "https://portswigger.net/web-security";
 const wireshark = "https://www.wireshark.org/docs/";
@@ -56,11 +56,11 @@ function specificAssignment(title: string, track: string): Pick<QuestGuide,"assi
     deliverable:"Write a command notebook: command, purpose, example output and one safety note. Practise only in your own environment or the training lab."
   };
   if(track==="Cybersecurity" && /(network|tcp|ip|dns|http|packet|osi|port)/.test(t)) return {
-    assignedWork:["TryHackMe Pre Security — complete Intro to LAN, OSI Model and DNS in Detail: https://tryhackme.com/path/outline/presecurity","Review Wireshark's sample captures and documentation: https://www.wireshark.org/docs/"],
+    assignedWork:["TryHackMe Pre Security — complete Intro to LAN, OSI Model and DNS in Detail: https://tryhackme.com/path/outline/beginner","Review Wireshark's sample captures and documentation: https://www.wireshark.org/docs/"],
     deliverable:"Draw a DNS-to-HTTPS request flow and annotate client/server addresses, protocol and ports using a provided sample."
   };
   if(track==="Cybersecurity" && /(log|siem|alert|soc|incident|event|defensive)/.test(t)) return {
-    assignedWork:["TryHackMe SOC Level 1 — start with Junior Security Analyst Intro, SOC L1 Alert Triage and Alert Reporting: https://tryhackme.com/path/outline/blueteam","Splunk free training: https://www.splunk.com/en_us/training/free-courses/overview"],
+    assignedWork:["TryHackMe SOC Level 1 — start with Junior Security Analyst Intro, SOC L1 Alert Triage and Alert Reporting: https://tryhackme.com/path/outline/soclevel1","Splunk free training: https://www.splunk.com/en_us/training/free-courses/overview"],
     deliverable:"Create a fictional SOC triage note with timestamp, observed event, evidence, possible explanations, false-positive checks and next action."
   };
   if(track==="Cybersecurity" && /(web|owasp|application)/.test(t)) return {
