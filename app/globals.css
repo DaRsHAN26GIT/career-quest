@@ -41,3 +41,10 @@
 .weekday-picker input{width:auto;margin:0;accent-color:var(--green)}
 @media(max-width:800px){.time-blocks{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:500px){.time-blocks{grid-template-columns:1fr 1fr}.week-day-head{align-items:flex-start;flex-direction:column}}
+
+
+.assigned-work{padding-left:19px;margin:9px 0;display:grid;gap:9px}
+.assigned-work li{font-size:11px;line-height:1.65;color:var(--muted)}
+.assigned-work a{color:var(--green);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.quest-guide>div{padding-bottom:12px}
+.quest-guide>div+div{border-top:1px solid var(--line);padding-top:12px}
