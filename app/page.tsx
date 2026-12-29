@@ -53,6 +53,38 @@ const resources = [
   {title:"GitHub Careers",provider:"GitHub",type:"Career research",url:"https://www.github.careers/",note:"Official careers site for researching current openings and hiring information."}
 ];
 
+
+const cyberWeeks = [
+  ["Networking foundations","Explain the internet, OSI/TCP-IP, IP addressing, switching, DNS, DHCP and HTTPS.","Draw a labelled home-network diagram and explain one DNS-to-HTTPS request."],
+  ["Security foundations","Explain CIA, risk, threats, authentication, least privilege, encryption and backups.","Write a one-page security plan for a fictional student club."],
+  ["Linux foundations","Navigate files, understand permissions, processes, services, packages, shell and SSH.","Create a Linux command notebook with safe examples and permission explanations."],
+  ["Python foundations","Use variables, conditions, loops, functions, collections, files, CSV/JSON, exceptions and tests.","Build a Python script that summarises a supplied sample log file."],
+  ["Network traffic analysis","Understand packets, DNS/HTTP fields, TCP/UDP, ports, baselines and alert context.","Annotate a provided sample packet capture and write an evidence-based observation."],
+  ["Git and documentation","Use repositories, commits, branches, merges and clear READMEs.","Publish a learning portfolio repository with notes and project instructions."],
+  ["Logs and SIEM","Understand event categories, timestamps, severity, search, alert triage and SIEM pipelines.","Write a fictional SOC alert triage note separating facts from assumptions."],
+  ["Cloud security basics","Understand shared responsibility, IAM, storage permissions, firewalls and audit logs.","Create a cloud security configuration checklist for a fictional app."],
+  ["Consolidation week","Revisit networking, security, Linux, Python, traffic analysis, Git and SIEM.","Complete a self-test and record three strengths and three topics to revisit."],
+  ["Defensive portfolio projects","Apply asset inventory, risk assessment, authentication log review and security awareness.","Create a small defensive portfolio with an asset list, risk register and awareness checklist."],
+  ["Incident documentation","Practise building a clear timeline from a supplied fictional incident.","Write an incident timeline with evidence, unknowns and recommended next checks."],
+  ["Final consolidation","Review your notes, explain key concepts aloud and close knowledge gaps.","Record a short portfolio walkthrough and next learning goals."]
+];
+const sdeWeeks = [
+  ["C++ foundations","Set up C++, practise variables, input/output, conditions, loops, functions, arrays and debugging.","Build a menu-driven C++ utility and solve five beginner problems independently."],
+  ["C++ object-oriented programming","Understand pointers, references, structs, classes, constructors, encapsulation, inheritance and STL.","Build a small console-based library or task manager using classes and STL containers."],
+  ["DSA patterns I","Learn Big-O, arrays, two pointers, hash maps, stacks, queues and linked lists.","Solve a small set of array/hash/stack problems; record approach and complexity."],
+  ["DSA patterns II","Practise binary search, sorting, recursion, trees, heaps, graphs and DP foundations.","Implement binary search and tree traversals; solve selected problems without hints."],
+  ["Core CS foundations","Learn SQL, relational models, joins, normalization, transactions, OS processes, memory and networking.","Build the placement-tracker SQL schema and explain OS/networking fundamentals."],
+  ["Developer workflow and portfolio","Use Git branches, testing, HTTP/JSON APIs, debugging, code review and project documentation.","Finish and publish a small portfolio project with tests, README and demo screenshots."]
+];
+const weeklyVideoLinks = {
+  networking: "https://www.professormesser.com/get-n10-009-network-plus-certified/",
+  linux: "https://www.youtube.com/playlist?list=PLLKT__MCUeiwfK18Io6kvwrrhqQyQnV5W",
+  python: "https://www.youtube.com/watch?v=rfscVS0vtbw",
+  wireshark: "https://unit42.paloaltonetworks.com/wireshark-workshop-videos/",
+  cpp: "https://www.youtube.com/watch?v=8jLOx1hD3_o",
+  sql: "https://www.youtube.com/watch?v=HXV3zeQKqGY"
+};
+
 const tabs = ["Today","Week","Overview","Roadmap","Daily quests","Resource library","Weekly review","Settings"];
 
 type PlanSettings = { startDate: string; studyDays: number[]; dailyMinutes: number };
@@ -127,6 +159,10 @@ export default function Home() {
   const todayTasks=isStudyDay ? [tasks.find(t=>t.task_key==="sde-"+(todayIndex+1)),tasks.find(t=>t.task_key==="cyber-"+(todayIndex+1))].filter(Boolean) as Quest[] : [];
   const weekStart=addDays(todayKey,-((dateFromKey(todayKey).getDay()+6)%7));
   const weekDays=Array.from({length:7},(_,i)=>addDays(weekStart,i));
+  const weekStudyIndex=studyIndexOnDate(planSettings.startDate,weekStart,planSettings.studyDays);
+  const curriculumWeek=Math.floor(weekStudyIndex/7)+1;
+  const cyberWeek=cyberWeeks[Math.min(curriculumWeek-1,cyberWeeks.length-1)];
+  const sdeWeek=sdeWeeks[Math.min(curriculumWeek-1,sdeWeeks.length-1)];
   const weekPlan=weekDays.map(date=>{const index=studyIndexOnDate(planSettings.startDate,date,planSettings.studyDays);const active=planSettings.studyDays.includes(dateFromKey(date).getDay())&&date>=planSettings.startDate;return {date,items:active?[tasks.find(t=>t.task_key==="sde-"+(index+1)),tasks.find(t=>t.task_key==="cyber-"+(index+1))].filter(Boolean) as Quest[]:[]};});
 
   async function toggleTask(task:Quest) {
@@ -194,6 +230,10 @@ export default function Home() {
       {tab==="Week"&&<>
         <PageIntro eyebrow="PLAN THE NEXT SEVEN DAYS" title="Weekly work" desc="See the complete week's DSA and cybersecurity tasks. Expand a task to open its learning guide."/>
         <div className="panel"><div className="eyebrow">WEEK AT A GLANCE</div><h2>{prettyDate(weekStart)} – {prettyDate(weekDays[6])}</h2><p>{weekPlan.reduce((n,d)=>n+d.items.length,0)} tasks scheduled · {(planSettings.dailyMinutes*planSettings.studyDays.length/60).toFixed(1)} target hours per full week</p></div>
+        <div className="weekly-curriculum">
+          <div className="panel"><div className="eyebrow">SDE · WEEK {curriculumWeek}</div><h2>{sdeWeek[0]}</h2><p>{sdeWeek[1]}</p><b>Weekly deliverable</b><p>{sdeWeek[2]}</p><a href={curriculumWeek===5?weeklyVideoLinks.sql:weeklyVideoLinks.cpp} target="_blank" rel="noreferrer">Watch the relevant course ↗</a><a href="https://takeuforward.org/prep-hub/strivers-a2z-dsa-sheet" target="_blank" rel="noreferrer">DSA lesson and practice sheet ↗</a></div>
+          <div className="panel"><div className="eyebrow">CYBERSECURITY · WEEK {curriculumWeek}</div><h2>{cyberWeek[0]}</h2><p>{cyberWeek[1]}</p><b>Weekly deliverable</b><p>{cyberWeek[2]}</p><a href={curriculumWeek===1?weeklyVideoLinks.networking:curriculumWeek===3?weeklyVideoLinks.linux:curriculumWeek===4?weeklyVideoLinks.python:curriculumWeek===5?weeklyVideoLinks.wireshark:"https://tryhackme.com/path/outline/cybersecurity101"} target="_blank" rel="noreferrer">Watch this week's learning resource ↗</a><a href="https://tryhackme.com/path/outline/presecurity" target="_blank" rel="noreferrer">Guided hands-on practice ↗</a></div>
+        </div>
         {weekPlan.map(day=><section className="week-day" key={day.date}><div className="week-day-head"><b>{prettyDate(day.date)}</b><span className="tag">{day.items.length?day.items.filter(t=>t.completed).length+"/"+day.items.length+" done":"Rest / buffer day"}</span></div>{day.items.length?day.items.map(q=><QuestRow key={q.task_key} quest={q} onToggle={toggleTask}/>):<p className="week-rest">No scheduled tasks. Keep this as a rest, catch-up or revision day.</p>}</section>)}
       </>}
       {tab==="Overview"&&<>
