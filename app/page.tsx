@@ -53,10 +53,20 @@ const resources = [
   {title:"GitHub Careers",provider:"GitHub",type:"Career research",url:"https://www.github.careers/",note:"Official careers site for researching current openings and hiring information."}
 ];
 
-const tabs = ["Overview","Roadmap","Daily quests","Resource library","Weekly review"];
+const tabs = ["Today","Week","Overview","Roadmap","Daily quests","Resource library","Weekly review","Settings"];
+
+type PlanSettings = { startDate: string; studyDays: number[]; dailyMinutes: number };
+const defaultSettings: PlanSettings = { startDate: "2026-12-29", studyDays: [1,2,3,4,5], dailyMinutes: 120 };
+const localDate = (d: Date) => [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+const dateFromKey = (key: string) => { const [y,m,d]=key.split("-").map(Number); return new Date(y,m-1,d); };
+const addDays = (key: string, n: number) => { const d=dateFromKey(key); d.setDate(d.getDate()+n); return localDate(d); };
+const prettyDate = (key: string) => dateFromKey(key).toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"short",year:"numeric"});
+const studyIndexOnDate = (start: string, target: string, days: number[]) => { let count=0; for(let d=start;d<target;d=addDays(d,1)) if(days.includes(dateFromKey(d).getDay())) count++; return count; };
+
 
 export default function Home() {
-  const [tab,setTab] = useState("Overview");
+  const [tab,setTab] = useState("Today");
+  const [planSettings,setPlanSettings] = useState<PlanSettings>(defaultSettings);
   const [tasks,setTasks] = useState<Quest[]>(makeStarterTasks());
   const [sessionEmail,setSessionEmail] = useState<string|null>(null);
   const [email,setEmail] = useState("");
@@ -70,6 +80,8 @@ export default function Home() {
   const [filter,setFilter] = useState("All");
   const [notice,setNotice] = useState("");
   const [busy,setBusy] = useState(false);
+
+  useEffect(() => { try { const raw=localStorage.getItem("career-quest-settings"); if(raw) setPlanSettings({...defaultSettings,...JSON.parse(raw)}); } catch { setNotice("Saved schedule could not be read; using defaults."); } },[]);
 
   useEffect(() => {
     if (!supabase) {
@@ -109,6 +121,13 @@ export default function Home() {
   const nextTask = tasks.find(t=>!t.completed);
   const filteredTasks = tasks.filter(t=>filter==="All" || t.track===filter);
   const shownResources = resources.filter(r=>(r.title+" "+r.provider+" "+r.type).toLowerCase().includes(search.toLowerCase()));
+  const todayKey=localDate(new Date());
+  const todayIndex=studyIndexOnDate(planSettings.startDate,todayKey,planSettings.studyDays);
+  const isStudyDay=planSettings.studyDays.includes(new Date().getDay()) && todayKey>=planSettings.startDate;
+  const todayTasks=isStudyDay ? [tasks.find(t=>t.task_key==="sde-"+(todayIndex+1)),tasks.find(t=>t.task_key==="cyber-"+(todayIndex+1))].filter(Boolean) as Quest[] : [];
+  const weekStart=addDays(todayKey,-((dateFromKey(todayKey).getDay()+6)%7));
+  const weekDays=Array.from({length:7},(_,i)=>addDays(weekStart,i));
+  const weekPlan=weekDays.map(date=>{const index=studyIndexOnDate(planSettings.startDate,date,planSettings.studyDays);const active=planSettings.studyDays.includes(dateFromKey(date).getDay())&&date>=planSettings.startDate;return {date,items:active?[tasks.find(t=>t.task_key==="sde-"+(index+1)),tasks.find(t=>t.task_key==="cyber-"+(index+1))].filter(Boolean) as Quest[]:[]};});
 
   async function toggleTask(task:Quest) {
     const done = !task.completed;
@@ -159,13 +178,24 @@ export default function Home() {
     <aside className="sidebar">
       <a className="brand" href="#"><span className="brand-mark">CQ</span><span>CAREER<span className="muted"> QUEST</span></span></a>
       <div className="world-label">YOUR LEARNING WORLD</div>
-      <nav>{tabs.map((item,i)=><button key={item} className={tab===item?"nav active":"nav"} onClick={()=>setTab(item)}><span>{["▦","⌘","⚔","▤","◈"][i]}</span>{item}</button>)}</nav>
+      <nav>{tabs.map((item,i)=><button key={item} className={tab===item?"nav active":"nav"} onClick={()=>setTab(item)}><span>{["☀","▦","▦","⌘","⚔","▤","◈","⚙"][i]}</span>{item}</button>)}</nav>
       <div className="side-quest"><b>Small quests. Real skills.</b><p>Build a learning habit at a pace that fits your life.</p><div className="mini-progress"><span style={{width:progress+"%"}}/></div><small>{progress}% journey complete</small></div>
       <div className="sidebar-bottom"><div className="avatar">✦</div><div><b>{sessionEmail?.split("@")[0]??"Explorer"}</b><small>{sessionEmail??"Local demo profile"}</small></div>{sessionEmail&&<button className="signout" onClick={signOut}>Sign out</button>}</div>
     </aside>
     <section className="main">
-      <header className="topbar"><div><span className="crumb">WORLD / </span><b>{tab.toUpperCase()}</b></div><div className="top-right"><span className="date">JAN 1, 2027 START PLAN</span><span className="level">LEVEL {Math.floor(totalXp/100)+1} · {totalXp} XP</span></div></header>
+      <header className="topbar"><div><span className="crumb">WORLD / </span><b>{tab.toUpperCase()}</b></div><div className="top-right"><span className="date">{prettyDate(planSettings.startDate)} START</span><span className="level">LEVEL {Math.floor(totalXp/100)+1} · {totalXp} XP</span></div></header>
       {notice&&<div className="notice" role="status">{notice}<button onClick={()=>setNotice("")}>×</button></div>}
+      {tab==="Today"&&<>
+        <PageIntro eyebrow="YOUR PLAN FOR TODAY" title={prettyDate(todayKey)} desc="Open each task for the exact learning steps, video or lesson, practice link and build assignment."/>
+        <div className="stats"><Stat icon="◷" label="DAILY STUDY TARGET" value={(planSettings.dailyMinutes/60).toFixed(1)+" hrs"} note="Editable in Settings"/><Stat icon="✓" label="TODAY'S TASKS" value={todayTasks.filter(t=>t.completed).length+"/"+todayTasks.length} note="Tracked from your progress"/><Stat icon="⌁" label="OVERALL PROGRESS" value={progress+"%"} note="Across your plan"/></div>
+        {todayTasks.length>0?todayTasks.map(q=><QuestRow key={q.task_key} quest={q} onToggle={toggleTask}/>):<div className="panel"><h2>No tasks scheduled today</h2><p>Choose your study days in Settings, or use today for rest and revision.</p></div>}
+        <div className="panel"><div className="eyebrow">SUGGESTED DAILY ROUTINE</div><h2>Study blocks</h2><div className="time-blocks"><div><b>45 min</b><span>DSA: learn and solve</span></div><div><b>35 min</b><span>Cybersecurity lesson</span></div><div><b>30 min</b><span>Hands-on practice or project</span></div><div><b>10 min</b><span>Notes and revision</span></div></div><p>These are suggested blocks, not recorded study hours.</p></div>
+      </>}
+      {tab==="Week"&&<>
+        <PageIntro eyebrow="PLAN THE NEXT SEVEN DAYS" title="Weekly work" desc="See the complete week's DSA and cybersecurity tasks. Expand a task to open its learning guide."/>
+        <div className="panel"><div className="eyebrow">WEEK AT A GLANCE</div><h2>{prettyDate(weekStart)} – {prettyDate(weekDays[6])}</h2><p>{weekPlan.reduce((n,d)=>n+d.items.length,0)} tasks scheduled · {(planSettings.dailyMinutes*planSettings.studyDays.length/60).toFixed(1)} target hours per full week</p></div>
+        {weekPlan.map(day=><section className="week-day" key={day.date}><div className="week-day-head"><b>{prettyDate(day.date)}</b><span className="tag">{day.items.length?day.items.filter(t=>t.completed).length+"/"+day.items.length+" done":"Rest / buffer day"}</span></div>{day.items.length?day.items.map(q=><QuestRow key={q.task_key} quest={q} onToggle={toggleTask}/>):<p className="week-rest">No scheduled tasks. Keep this as a rest, catch-up or revision day.</p>}</section>)}
+      </>}
       {tab==="Overview"&&<>
         <section className="hero"><div className="hero-copy"><div className="eyebrow"><span className="dot"/> YOUR NEXT CHAPTER STARTS HERE</div><h1>Build skills.<br/><em>Unlock your future.</em></h1><p>A flexible learning world for every role, every goal and every next step.</p><button className="primary" onClick={()=>setTab("Daily quests")}>Continue your quest <span>→</span></button></div><div className="hero-art"><div className="sun"/><div className="mountain m1"/><div className="mountain m2"/><div className="pixel-tree">♣</div><div className="chest">▣</div><div className="art-caption">LEARN · BUILD · LEVEL UP</div></div></section>
         <div className="stats"><Stat icon="✧" label="TOTAL XP" value={String(totalXp)} note="25 XP per quest"/><Stat icon="⚑" label="QUESTS DONE" value={completed+"/"+tasks.length} note="One step at a time"/><Stat icon="◈" label="ROADMAP PROGRESS" value={progress+"%"} note="Across your quests"/></div>
@@ -175,6 +205,7 @@ export default function Home() {
         <div className="path-grid"><PathCard title="Software Engineering" count={sdeDays.length+" guided quests"} desc="C++ foundations, DSA, OOP, DBMS, operating systems, networking, Git, testing and projects."/><PathCard title="Cybersecurity Foundations" count="90-day reference track" desc="Networking, security basics, Linux, Python, traffic analysis, Git, SIEM concepts, cloud and defensive review."/></div>
         <div className="panel auth-panel"><div><div className="eyebrow">SAVE YOUR ADVENTURE</div><h2>{sessionEmail?"Cloud sync is enabled":"Create an account to sync progress"}</h2><p>{sessionEmail?"Your tasks, goals and weekly reflections can be saved to your account.":"Demo mode stores progress in this browser. Sign up to save your progress across devices."}</p></div>{!sessionEmail&&<AuthForm email={email} setEmail={setEmail} password={password} setPassword={setPassword} mode={authMode} setMode={setAuthMode} onSubmit={authenticate} busy={busy}/>}</div>
       </>}
+      {tab==="Settings"&&<><PageIntro eyebrow="MAKE THE PLAN FIT YOUR LIFE" title="Study settings" desc="Change your start date, weekly study days and daily time target. Your completion history stays attached to each task."/><form className="panel settings-form" onSubmit={e=>{e.preventDefault();try{localStorage.setItem("career-quest-settings",JSON.stringify(planSettings));setNotice("Schedule saved. Completed task history was preserved.");}catch{setNotice("Could not save settings in this browser.");}}}><label>Plan start date<input type="date" value={planSettings.startDate} onChange={e=>setPlanSettings({...planSettings,startDate:e.target.value})}/></label><label>Daily study target<select value={planSettings.dailyMinutes} onChange={e=>setPlanSettings({...planSettings,dailyMinutes:Number(e.target.value)})}><option value={60}>1 hour</option><option value={90}>1.5 hours</option><option value={120}>2 hours</option><option value={150}>2.5 hours</option><option value={180}>3 hours</option><option value={240}>4 hours</option></select></label><div className="weekday-picker"><b>Study days</b><div>{["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((day,i)=><label key={day}><input type="checkbox" checked={planSettings.studyDays.includes(i)} onChange={e=>setPlanSettings({...planSettings,studyDays:e.target.checked?[...planSettings.studyDays,i].sort():planSettings.studyDays.filter(d=>d!==i)})}/>{day}</label>)}</div></div><button className="primary" disabled={!planSettings.startDate||planSettings.studyDays.length===0}>Save schedule</button></form><div className="panel"><p>This first schedule pairs one SDE and one cybersecurity task per selected study day. Changing the start date or study days recalculates future dates without changing completed flags.</p></div></>}
       {tab==="Roadmap"&&<><PageIntro eyebrow="CHOOSE YOUR ADVENTURE" title="Your learning roadmaps" desc="Start with foundations, then add roles and specializations that match your interests."/><div className="path-grid"><PathCard title="Software Engineering" count={sdeDays.length+" starter quests"} desc="C++ → OOP → DSA → DBMS → OS → networking → Git → projects and interview preparation."/><PathCard title="Cybersecurity Foundations" count="90 days · self-paced" desc="Based on the topic sequence in 90 Days of Cybersecurity, cross-checked with NIST, Cisco, OWASP and official documentation."/></div><div className="panel"><div className="eyebrow">PERSONAL GOALS</div><h2>Add a career goal</h2><p>Each learner can create their own roles and learning goals. This starter profile includes SDE and cybersecurity foundations.</p><form className="goal-form" onSubmit={addGoal}><input value={goal} onChange={e=>setGoal(e.target.value)} placeholder="e.g. Backend developer, SOC analyst, data engineer"/><select value={goalTrack} onChange={e=>setGoalTrack(e.target.value)}><option>Software Engineering</option><option>Cybersecurity</option><option>Data & AI</option><option>Cloud & DevOps</option><option>Product & Design</option><option>Other</option></select><button className="primary">Add goal +</button></form>{goals.map(g=><div className="goal-chip" key={g.id}><b>{g.title}</b><span>{g.track}</span></div>)}</div><div className="panel"><div className="eyebrow">CYBERSECURITY 90-DAY PHASES</div><h2>From foundations to defensive practice</h2><div className="phase-grid">{[["Days 1–7","Networking"],["Days 8–14","Security principles"],["Days 15–28","Linux"],["Days 29–42","Python"],["Days 43–56","Traffic analysis"],["Days 57–63","Git and documentation"],["Days 64–70","Logs and SIEM"],["Days 71–77","Cloud fundamentals"],["Days 78–84","Review and practice"],["Days 85–90","Defensive case studies"]].map(p=><div className="phase" key={p[0]}><span>{p[0]}</span><b>{p[1]}</b></div>)}</div><p className="safety-note">Practice only with sample datasets, your own systems, or environments where you have explicit permission. The roadmap emphasizes defensive learning and responsible documentation.</p></div></>}
       {tab==="Daily quests"&&<><PageIntro eyebrow="SMALL STEPS, REAL PROGRESS" title="Quest board" desc="Complete a quest to earn XP. Filter by learning track and move at a steady pace."/><div className="quest-summary"><b>{completed} / {tasks.length} completed</b><div className="progress"><span style={{width:progress+"%"}}/></div><span>{progress}%</span></div><div className="filter-row">{["All","Cybersecurity","SDE"].map(f=><button className={filter===f?"selected":""} key={f} onClick={()=>setFilter(f)}>{f==="SDE"?"Software Engineering":f}</button>)}</div><div className="quest-list">{filteredTasks.map(q=><QuestRow key={q.task_key} quest={q} onToggle={toggleTask}/>)}</div></>}
       {tab==="Resource library"&&<><PageIntro eyebrow="CURATED KNOWLEDGE CHESTS" title="Learning resources" desc="Official documentation, structured courses, free references and career research links."/><input className="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by topic, provider or course..."/><div className="resource-grid">{shownResources.map(r=><a className="resource" href={r.url} target="_blank" rel="noreferrer" key={r.title}><div className="resource-top"><span className="tag">{r.type}</span><span>↗</span></div><h3>{r.title}</h3><small>{r.provider}</small><p>{r.note}</p><b>OPEN RESOURCE ↗</b></a>)}</div><p className="source-note">External resources can change. Check provider prerequisites, terms and availability. Company hiring stages vary by role, team and location; always use the employer's current careers page.</p></>}
