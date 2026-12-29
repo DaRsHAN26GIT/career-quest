@@ -10,6 +10,8 @@ export type QuestGuide = {
   links: LearningLink[];
   build: string;
   completionRule: string;
+  assignedWork?: string[];
+  deliverable?: string;
 };
 
 const cppVideo = "https://www.youtube.com/watch?v=8jLOx1hD3_o";
@@ -26,11 +28,55 @@ const portSwigger = "https://portswigger.net/web-security";
 const wireshark = "https://www.wireshark.org/docs/";
 const splunk = "https://www.splunk.com/en_us/training/free-courses/overview";
 
+
+function specificAssignment(title: string, track: string): Pick<QuestGuide,"assignedWork"|"deliverable"> {
+  const t=title.toLowerCase();
+  if(track==="SDE" && /(array|string|two-pointer|hash|frequency|problem)/.test(t)) return {
+    assignedWork:[
+      "LeetCode 412 — Fizz Buzz: https://leetcode.com/problems/fizz-buzz/",
+      "LeetCode 283 — Move Zeroes: https://leetcode.com/problems/move-zeroes/",
+      "If both are comfortable, attempt LeetCode 1 — Two Sum: https://leetcode.com/problems/two-sum/ without hints."
+    ],
+    deliverable:"Save one .cpp file with your solutions, a brief approach comment, and tests for empty input, one item and repeated values."
+  };
+  if(track==="SDE" && /(big-o|complexity)/.test(t)) return {
+    assignedWork:["Compare linear search and binary search on paper: estimate operations as input size grows.","Explain O(1), O(log n), O(n) and O(n log n) using one example each.","Practise: https://www.geeksforgeeks.org/analysis-of-algorithms-set-1-asymptotic-analysis/"],
+    deliverable:"Create a one-page complexity table with best/average/worst-case notes and explain why binary search needs sorted input."
+  };
+  if(track==="SDE" && /(binary search)/.test(t)) return {
+    assignedWork:["LeetCode 704 — Binary Search: https://leetcode.com/problems/binary-search/","LeetCode 35 — Search Insert Position: https://leetcode.com/problems/search-insert-position/"],
+    deliverable:"Write iterative binary search in C++, then test found, missing, first, last and empty cases."
+  };
+  if(track==="SDE" && /(sql|database|dbms|join|query|normalization|transaction|index)/.test(t)) return {
+    assignedWork:["Complete SQLBolt lessons 1–6: https://sqlbolt.com/","Solve LeetCode SQL 50: https://leetcode.com/studyplan/top-sql-50/ — start with Select and Basic Joins."],
+    deliverable:"Build a small placement-tracker database with Learners, Skills, Applications and InterviewRounds tables. Add keys and write queries for pending applications and upcoming follow-ups."
+  };
+  if(track==="Cybersecurity" && /(linux|permission|terminal|file|shell)/.test(t)) return {
+    assignedWork:["TryHackMe Linux Fundamentals: https://tryhackme.com/path/outline/linuxfundamentals","OverTheWire Bandit: start at Level 0 and progress through Level 5: https://overthewire.org/wargames/bandit/"],
+    deliverable:"Write a command notebook: command, purpose, example output and one safety note. Practise only in your own environment or the training lab."
+  };
+  if(track==="Cybersecurity" && /(network|tcp|ip|dns|http|packet|osi|port)/.test(t)) return {
+    assignedWork:["TryHackMe Pre Security networking modules: https://tryhackme.com/path/outline/presecurity","Review Wireshark's sample captures and documentation: https://www.wireshark.org/docs/"],
+    deliverable:"Draw a DNS-to-HTTPS request flow and annotate client/server addresses, protocol and ports using a provided sample."
+  };
+  if(track==="Cybersecurity" && /(log|siem|alert|soc|incident|event|defensive)/.test(t)) return {
+    assignedWork:["TryHackMe SOC Level 1 learning path: https://tryhackme.com/path/outline/blueteam","Splunk free training: https://www.splunk.com/en_us/training/free-courses/overview"],
+    deliverable:"Create a fictional SOC triage note with timestamp, observed event, evidence, possible explanations, false-positive checks and next action."
+  };
+  if(track==="Cybersecurity" && /(web|owasp|application)/.test(t)) return {
+    assignedWork:["PortSwigger Web Security Academy learning paths: https://portswigger.net/web-security/learning-paths","OWASP Top 10 overview: https://owasp.org/www-project-top-ten/"],
+    deliverable:"Create a secure-development checklist for your own toy app. Include input validation, authentication, access control and safe error handling."
+  };
+  return {assignedWork:["Use the topic-specific lesson linked above; complete one hands-on exercise rather than only watching.","Write down one concept you can explain and one question you still have."],deliverable:"Save a short note, diagram, code sample or lab report in your learning repository."};
+}
+
 function guideFor(title: string, track: string): QuestGuide {
   const t = title.toLowerCase();
+  const specific = specificAssignment(title,track);
 
   if (track === "SDE" && /(sql|database|dbms|join|query|normalization|transaction|index)/.test(t)) {
     return {
+      ...specific,
       objective: "Learn relational data modelling and write queries yourself. Do not just watch the walkthrough.",
       steps: ["Watch the relevant SQL section and note the syntax in your own words.", "Create or inspect two related tables and predict the result before running a query.", "Practise the same concept with a fresh problem.", "Write down one mistake and how you corrected it."],
       links: [
@@ -128,6 +174,7 @@ function guideFor(title: string, track: string): QuestGuide {
   }
 
   return {
+    ...specific,
     objective: "Learn the topic, practise it actively and leave behind a small piece of evidence that you understood it.",
     steps: ["Read the topic description and list the three most important ideas.", "Use the linked official learning resource.", "Practise with a small example or exercise.", "Write a short note about what you learned and what remains confusing."],
     links: [
