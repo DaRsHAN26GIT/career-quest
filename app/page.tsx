@@ -234,7 +234,7 @@ function QuestRow({quest,onToggle}:{quest:Quest;onToggle:(quest:Quest)=>void}){
       <div><span className="eyebrow">LEARNING OBJECTIVE</span><p>{guide.objective}</p></div>
       <div><span className="eyebrow">TODAY'S STEPS</span><ol>{guide.steps.map((step,i)=><li key={i}>{step}</li>)}</ol></div>
       <div><span className="eyebrow">WATCH · LEARN · PRACTISE</span><div className="guide-links">{guide.links.map(link=><a key={link.label} href={link.url} target="_blank" rel="noreferrer"><span>{link.kind.toUpperCase()}</span>{link.label} ↗</a>)}</div></div>
-      <div><span className="eyebrow">BUILD SOMETHING USEFUL</span><p>{guide.build}</p></div>
+      <div><span className="eyebrow">BUILD SOMETHING USEFUL</span><p>{guide.build}</p></div>{guide.assignedWork&&<div><span className="eyebrow">EXACT PRACTICE ASSIGNMENT</span><ol className="assigned-work">{guide.assignedWork.map((item,i)=><li key={i}>{item.includes("https://")?<><span>{item.split(": https://")[0]}</span> <a href={"https://"+item.split(": https://")[1]} target="_blank" rel="noreferrer">Open exercise ↗</a></>:item}</li>)}</ol></div>}{guide.deliverable&&<div><span className="eyebrow">SAVE THIS DELIVERABLE</span><p>{guide.deliverable}</p></div>}
       <div><span className="eyebrow">WHEN TO MARK COMPLETE</span><p>{guide.completionRule}</p></div>
     </div>}
   </div>
