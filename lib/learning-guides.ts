@@ -20,9 +20,9 @@ const dsaSheet = "https://takeuforward.org/prep-hub/strivers-a2z-dsa-sheet";
 const leetcode = "https://leetcode.com/problemset/";
 const sqlBolt = "https://sqlbolt.com/";
 const sql50 = "https://leetcode.com/studyplan/top-sql-50/";
-const thmPreSecurity = "https://tryhackme.com/path/outline/presecurity";
+const thmPreSecurity = "https://tryhackme.com/path/outline/beginner";
 const thmCyber101 = "https://tryhackme.com/path/outline/cybersecurity101";
-const thmSoc = "https://tryhackme.com/path/outline/blueteam";
+const thmSoc = "https://tryhackme.com/path/outline/soclevel1";
 const bandit = "https://overthewire.org/wargames/bandit/";
 const portSwigger = "https://portswigger.net/web-security";
 const wireshark = "https://www.wireshark.org/docs/";
@@ -52,15 +52,15 @@ function specificAssignment(title: string, track: string): Pick<QuestGuide,"assi
     deliverable:"Build a small placement-tracker database with Learners, Skills, Applications and InterviewRounds tables. Add keys and write queries for pending applications and upcoming follow-ups."
   };
   if(track==="Cybersecurity" && /(linux|permission|terminal|file|shell)/.test(t)) return {
-    assignedWork:["TryHackMe Linux Fundamentals: https://tryhackme.com/path/outline/linuxfundamentals","OverTheWire Bandit: start at Level 0 and progress through Level 5: https://overthewire.org/wargames/bandit/"],
+    assignedWork:["TryHackMe Cyber Security 101 — complete Linux Fundamentals Parts 1–3: https://tryhackme.com/path/outline/cybersecurity101","OverTheWire Bandit: start at Level 0 and progress through Level 5: https://overthewire.org/wargames/bandit/"],
     deliverable:"Write a command notebook: command, purpose, example output and one safety note. Practise only in your own environment or the training lab."
   };
   if(track==="Cybersecurity" && /(network|tcp|ip|dns|http|packet|osi|port)/.test(t)) return {
-    assignedWork:["TryHackMe Pre Security networking modules: https://tryhackme.com/path/outline/presecurity","Review Wireshark's sample captures and documentation: https://www.wireshark.org/docs/"],
+    assignedWork:["TryHackMe Pre Security — complete Intro to LAN, OSI Model and DNS in Detail: https://tryhackme.com/path/outline/beginner","Review Wireshark's sample captures and documentation: https://www.wireshark.org/docs/"],
     deliverable:"Draw a DNS-to-HTTPS request flow and annotate client/server addresses, protocol and ports using a provided sample."
   };
   if(track==="Cybersecurity" && /(log|siem|alert|soc|incident|event|defensive)/.test(t)) return {
-    assignedWork:["TryHackMe SOC Level 1 learning path: https://tryhackme.com/path/outline/blueteam","Splunk free training: https://www.splunk.com/en_us/training/free-courses/overview"],
+    assignedWork:["TryHackMe SOC Level 1 — start with SOC Fundamentals, SOC L1 Alert Triage and Alert Reporting: https://tryhackme.com/path/outline/soclevel1","Splunk free training: https://www.splunk.com/en_us/training/free-courses/overview"],
     deliverable:"Create a fictional SOC triage note with timestamp, observed event, evidence, possible explanations, false-positive checks and next action."
   };
   if(track==="Cybersecurity" && /(web|owasp|application)/.test(t)) return {
