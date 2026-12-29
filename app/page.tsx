@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { getQuestGuide } from "@/lib/learning-guides";
 
 type Quest = { id?: string; task_key: string; day_number: number; title: string; detail: string; track: string; completed: boolean; completed_at?: string | null; resource_url?: string | null };
 type Review = { wins: string; blockers: string; next_focus: string };
@@ -186,5 +187,25 @@ export default function Home() {
 function Stat({icon,label,value,note}:{icon:string;label:string;value:string;note:string}){return <div className="stat"><span className="stat-icon">{icon}</span><div><small>{label}</small><b>{value}</b><span>{note}</span></div></div>}
 function PageIntro({eyebrow,title,desc}:{eyebrow:string;title:string;desc:string}){return <div className="page-intro"><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{desc}</p></div>}
 function PathCard({title,count,desc}:{title:string;count:string;desc:string}){return <article className="path-card"><div className="path-symbol">⌘</div><span className="tag">STARTER PATH</span><h3>{title}</h3><p>{desc}</p><div className="stage-line"><span style={{width:"8%"}}/></div><small>{count} · Self-paced</small></article>}
-function QuestRow({quest,onToggle}:{quest:Quest;onToggle:(quest:Quest)=>void}){return <div className={"quest "+(quest.completed?"done":"")}><button className="check" onClick={()=>onToggle(quest)} aria-label={quest.completed?"Mark incomplete":"Complete quest"}>{quest.completed?"✓":""}</button><span className="day-number">DAY {quest.day_number}</span><div className="quest-copy"><b>{quest.title}</b><small>{quest.detail}</small></div><span className="tag">{quest.track}</span><strong>{quest.completed?"DONE":"+25 XP"}</strong></div>}
+function QuestRow({quest,onToggle}:{quest:Quest;onToggle:(quest:Quest)=>void}){
+  const [expanded,setExpanded] = useState(false);
+  const guide = getQuestGuide(quest.title,quest.track);
+  return <div className="quest-card">
+    <div className={"quest "+(quest.completed?"done":"")}>
+      <button className="check" onClick={()=>onToggle(quest)} aria-label={quest.completed?"Mark incomplete":"Complete quest"}>{quest.completed?"✓":""}</button>
+      <span className="day-number">DAY {quest.day_number}</span>
+      <div className="quest-copy"><b>{quest.title}</b><small>{quest.detail}</small></div>
+      <span className="tag">{quest.track}</span>
+      <strong>{quest.completed?"DONE":"+25 XP"}</strong>
+      <button type="button" className="guide-toggle" onClick={()=>setExpanded(!expanded)}>{expanded?"Close guide":"Study guide ↓"}</button>
+    </div>
+    {expanded&&<div className="quest-guide">
+      <div><span className="eyebrow">LEARNING OBJECTIVE</span><p>{guide.objective}</p></div>
+      <div><span className="eyebrow">TODAY'S STEPS</span><ol>{guide.steps.map((step,i)=><li key={i}>{step}</li>)}</ol></div>
+      <div><span className="eyebrow">WATCH · LEARN · PRACTISE</span><div className="guide-links">{guide.links.map(link=><a key={link.label} href={link.url} target="_blank" rel="noreferrer"><span>{link.kind.toUpperCase()}</span>{link.label} ↗</a>)}</div></div>
+      <div><span className="eyebrow">BUILD SOMETHING USEFUL</span><p>{guide.build}</p></div>
+      <div><span className="eyebrow">WHEN TO MARK COMPLETE</span><p>{guide.completionRule}</p></div>
+    </div>}
+  </div>
+}
 function AuthForm({email,setEmail,password,setPassword,mode,setMode,onSubmit,busy}:{email:string;setEmail:(v:string)=>void;password:string;setPassword:(v:string)=>void;mode:"signup"|"signin";setMode:(v:"signup"|"signin")=>void;onSubmit:(e:React.FormEvent)=>void;busy:boolean}){return <form className="auth-form" onSubmit={onSubmit}><input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="Email address"/><input type="password" required minLength={8} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Password (8+ characters)"/><div className="auth-actions"><button className="primary" disabled={busy}>{busy?"Please wait…":mode==="signup"?"Create account":"Sign in"}</button><button type="button" className="secondary" onClick={()=>setMode(mode==="signup"?"signin":"signup")}>{mode==="signup"?"I have an account":"Create account"}</button></div></form>}
