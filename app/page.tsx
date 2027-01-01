@@ -30,6 +30,8 @@ const sdeDays = [
   "DBMS: relational model, tables and constraints","Primary keys, foreign keys and candidate keys","SQL SELECT, filtering, sorting and grouping","SQL joins: inner, left, right and self joins","Subqueries, CTEs and window functions","Database normalization: 1NF, 2NF and 3NF","Transactions and ACID properties","Indexes, query plans and performance basics","Concurrency control and isolation levels","Operating systems: kernel and user mode","Process lifecycle and process scheduling","Threads, concurrency and context switching","CPU scheduling algorithms and trade-offs","Critical sections, mutexes and semaphores","Deadlocks: conditions, prevention and recovery","Memory allocation and address spaces","Paging, segmentation and virtual memory","File systems, directories and permissions","Computer networks: OSI and TCP/IP models","IPv4 addressing, subnetting and routing","TCP versus UDP and connection lifecycle","DNS, DHCP and common network services","HTTP methods, status codes and headers","HTTPS, TLS and certificate basics","REST APIs, JSON and client-server design","Git collaboration, branching and code review","Testing strategy, debugging and CI fundamentals"
 ];
 
+const normalizeTasks = (items: Quest[]): Quest[] => items.map(t => { const index=Number(t.task_key.replace(/^(sde-|cyber-)/,"")); return {...t,day_number:Number.isFinite(index)?index:t.day_number,track:t.task_key.startsWith("cyber-")?"SOC Analyst":index<=28?"DSA":"Core CS"}; });
+
 const makeStarterTasks = (): Quest[] => [
   ...cyberDays.map((title, i) => ({ task_key: "cyber-" + (i + 1), day_number: i + 1, title, detail: "Learn the concept, practise with sample data or a safe local exercise, then write a short note.", track: "SOC Analyst", completed: false })),
   ...sdeDays.map((title, i) => ({ task_key: "sde-" + (i + 1), day_number: i + 1, title, detail: "Study the concept, write code, test edge cases and explain your reasoning.", track: i < 28 ? "DSA" : "Core CS", completed: false }))
@@ -134,7 +136,7 @@ export default function Home() {
   useEffect(()=>{if(!focusActive)return;const id=window.setInterval(()=>setFocusSeconds(s=>{if(s<=1){window.clearInterval(id);setFocusActive(false);setFocusSessions(old=>[...old,{date:localDate(new Date()),minutes:25}]);setNotice("25-minute focus session saved.");return 0;}return s-1}),1000);return()=>window.clearInterval(id)},[focusActive]);
 
   useEffect(() => {
-    try { const saved = localStorage.getItem("career-quest-tasks"); if (saved) { const parsed=JSON.parse(saved); if(Array.isArray(parsed)) setTasks(parsed); } } catch { setNotice("Saved task progress could not be read. The starter plan is loaded."); }
+    try { const saved = localStorage.getItem("career-quest-tasks"); if (saved) { const parsed=JSON.parse(saved); if(Array.isArray(parsed)) setTasks(normalizeTasks(parsed)); } } catch { setNotice("Saved task progress could not be read. The starter plan is loaded."); }
     if (!supabase) return;
     supabase.auth.getSession().then(({data}) => setSessionEmail(data.session?.user.email ?? null));
     const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,session) => setSessionEmail(session?.user.email ?? null));
@@ -151,12 +153,13 @@ export default function Home() {
       const {data:stored,error} = await supabase.from("tasks").select("*").order("day_number");
       if (error) { setNotice("Could not load saved progress. Please check the database setup."); return; }
       if (!active) return;
-      if (stored?.length) setTasks(stored as Quest[]);
-      else {
-        const rows = makeStarterTasks().map(t => ({...t,user_id:user.id}));
-        const {data:inserted,error:insertError} = await supabase.from("tasks").insert(rows).select("*").order("day_number");
-        if (!insertError && inserted && active) setTasks(inserted as Quest[]);
-      }
+      const starter=makeStarterTasks();
+      const existing=(stored||[]) as Quest[];
+      const existingKeys=new Set(existing.map(t=>t.task_key));
+      const missing=starter.filter(t=>!existingKeys.has(t.task_key)).map(t=>({...t,user_id:user.id}));
+      let added:Quest[]=[];
+      if(missing.length){const {data:inserted,error:insertError}=await supabase.from("tasks").insert(missing).select("*");if(insertError){setNotice("New curriculum topics could not be added to your account. Existing progress is still available.");}else added=(inserted||[]) as Quest[];}
+      if(active){const byKey=new Map([...existing,...added].map(t=>[t.task_key,t]));setTasks(normalizeTasks(starter.map(t=>byKey.get(t.task_key)||t)));}
       const {data:goalRows} = await supabase.from("goals").select("id,title,track").order("created_at");
       if (goalRows && active) setGoals(goalRows);
     })();
@@ -172,7 +175,7 @@ export default function Home() {
   const todayKey=localDate(new Date());
   const weekStart=addDays(todayKey,-((dateFromKey(todayKey).getDay()+6)%7));
   const todayIndex=studyIndexOnDate(planSettings.startDate,todayKey,planSettings.studyDays);
-  const tasksForDate=(date:string):Quest[]=>{if(planSettings.status!=="active"||date<planSettings.startDate||!planSettings.studyDays.includes(dateFromKey(date).getDay()))return [];const n=studyIndexOnDate(planSettings.startDate,date,planSettings.studyDays)+1;const pick=(prefix:string,limit:number)=>tasks.filter(t=>t.task_key.startsWith(prefix)).map(t=>({task:t,index:Number(t.task_key.slice(prefix.length))})).filter(x=>Number.isFinite(x.index)&&x.index<=limit).sort((a,b)=>a.index-b.index).find(x=>!x.task.completed)?.task;return [pick("sde-",Math.min(n,28)),pick("sde-",Math.min(n+28,70)),pick("cyber-",Math.min(n,90))].filter(Boolean) as Quest[];};
+  const tasksForDate=(date:string):Quest[]=>{if(planSettings.status!=="active"||date<planSettings.startDate||!planSettings.studyDays.includes(dateFromKey(date).getDay()))return [];const n=studyIndexOnDate(planSettings.startDate,date,planSettings.studyDays)+1;const pick=(prefix:string,first:number,last:number)=>tasks.filter(t=>t.task_key.startsWith(prefix)).map(t=>({task:t,index:Number(t.task_key.slice(prefix.length))})).filter(x=>Number.isFinite(x.index)&&x.index>=first&&x.index<=last).sort((a,b)=>a.index-b.index).find(x=>!x.task.completed)?.task;return [pick("sde-",1,Math.min(n,28)),pick("sde-",29,Math.min(n+28,70)),pick("cyber-",1,Math.min(n,90))].filter(Boolean) as Quest[];};
   const isStudyDay=planSettings.studyDays.includes(new Date().getDay()) && todayKey>=planSettings.startDate;
   const todayTasks=isStudyDay?tasksForDate(todayKey):[];
   const weekDays=Array.from({length:7},(_,i)=>addDays(weekStart,i));
