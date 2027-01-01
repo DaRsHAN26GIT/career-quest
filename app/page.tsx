@@ -120,13 +120,15 @@ export default function Home() {
   const [focusActive,setFocusActive] = useState(false);
   const [focusSessions,setFocusSessions] = useState<{date:string;minutes:number}[]>([]);
   const [backup,setBackup] = useState("");
+  const [theme,setTheme] = useState<"light"|"dark">("light");
 
   useEffect(() => { try {
     const raw=localStorage.getItem("career-quest-settings"); if(raw) setPlanSettings({...defaultSettings,...JSON.parse(raw)});
     const extra=JSON.parse(localStorage.getItem("career-quest-extras")||"{}");
-    setApplications(extra.applications||[]);setTestRecords(extra.testRecords||[]);setFocusSessions(extra.focusSessions||[]);
+    setApplications(extra.applications||[]);setTestRecords(extra.testRecords||[]);setFocusSessions(extra.focusSessions||[]);setTheme(extra.theme==="dark"?"dark":"light");
   } catch { setNotice("Saved settings could not be read; defaults are being used."); } },[]);
-  useEffect(()=>{try{localStorage.setItem("career-quest-extras",JSON.stringify({applications,testRecords,focusSessions}));}catch{setNotice("Could not save additional data. Export a backup.");}},[applications,testRecords,focusSessions]);
+  useEffect(()=>{try{localStorage.setItem("career-quest-extras",JSON.stringify({applications,testRecords,focusSessions,theme}));}catch{setNotice("Could not save additional data. Export a backup.");}},[applications,testRecords,focusSessions]);
+  useEffect(()=>{document.body.dataset.theme=theme;},[theme]);
   useEffect(()=>{if(!focusActive)return;const id=window.setInterval(()=>setFocusSeconds(s=>{if(s<=1){window.clearInterval(id);setFocusActive(false);setFocusSessions(old=>[...old,{date:localDate(new Date()),minutes:25}]);setNotice("25-minute focus session saved.");return 0;}return s-1}),1000);return()=>window.clearInterval(id)},[focusActive]);
 
   useEffect(() => {
@@ -233,7 +235,7 @@ export default function Home() {
       <div className="sidebar-bottom"><div className="avatar">✦</div><div><b>{sessionEmail?.split("@")[0]??"Explorer"}</b><small>{sessionEmail??"Local demo profile"}</small></div>{sessionEmail&&<button className="signout" onClick={signOut}>Sign out</button>}</div>
     </aside>
     <section className="main">
-      <header className="topbar"><div><span className="crumb">WORLD / </span><b>{tab.toUpperCase()}</b></div><div className="top-right"><span className="date">{prettyDate(planSettings.startDate)} START</span><span className="level">LEVEL {Math.floor(totalXp/100)+1} · {totalXp} XP</span></div></header>
+      <header className="topbar"><div><span className="crumb">WORLD / </span><b>{tab.toUpperCase()}</b></div><div className="top-right"><span className="date">{prettyDate(planSettings.startDate)} START</span><button className="theme-toggle" onClick={()=>setTheme(theme==="light"?"dark":"light")}>{theme==="light"?"☾ Dark":"☀ Light"}</button></div></header>
       {notice&&<div className="notice" role="status">{notice}<button onClick={()=>setNotice("")}>×</button></div>}
       {tab==="Today"&&<><div className="panel focus-panel"><div><span className="eyebrow">FOCUS TIMER</span><h2>{String(Math.floor(focusSeconds/60)).padStart(2,"0")}:{String(focusSeconds%60).padStart(2,"0")}</h2><p>25-minute focus session · saved when complete</p></div><div className="focus-actions"><button className="primary" onClick={()=>{if(focusSeconds===0)setFocusSeconds(1500);setFocusActive(!focusActive)}}>{focusActive?"Pause":"Start focus"}</button><button className="secondary" onClick={()=>{setFocusActive(false);setFocusSeconds(1500)}}>Reset</button></div></div>
         <PageIntro eyebrow="YOUR PLAN FOR TODAY" title={prettyDate(todayKey)} desc="Open each task for the exact learning steps, video or lesson, practice link and build assignment."/>
