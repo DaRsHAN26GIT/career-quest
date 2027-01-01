@@ -188,8 +188,11 @@ export default function Home() {
     setTasks(updated);
     if (supabase && sessionEmail && task.id) {
       const {error} = await supabase.from("tasks").update({completed:done,completed_at:done?new Date().toISOString():null}).eq("id",task.id);
-      if (error) setNotice("Progress could not be synced. Please try again.");
-    } else if (!sessionEmail) localStorage.setItem("career-quest-tasks",JSON.stringify(updated));
+      if (error) { setTasks(tasks); setNotice("Progress could not be synced. Your previous task status was restored."); }
+    } else if (!sessionEmail) {
+      try { localStorage.setItem("career-quest-tasks",JSON.stringify(updated)); }
+      catch { setTasks(tasks); setNotice("Browser storage failed. Your previous task status was restored."); }
+    }
   }
 
   async function authenticate(e:React.FormEvent) {
