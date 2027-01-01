@@ -168,10 +168,10 @@ export default function Home() {
   const filteredTasks = tasks.filter(t=>filter==="All" || t.track===filter);
   const shownResources = resources.filter(r=>(r.title+" "+r.provider+" "+r.type).toLowerCase().includes(search.toLowerCase()));
   const todayKey=localDate(new Date());
+  const weekStart=addDays(todayKey,-((dateFromKey(todayKey).getDay()+6)%7));
   const todayIndex=studyIndexOnDate(planSettings.startDate,todayKey,planSettings.studyDays);
   const isStudyDay=planSettings.studyDays.includes(new Date().getDay()) && todayKey>=planSettings.startDate;
   const todayTasks=isStudyDay ? [tasks.find(t=>t.task_key==="sde-"+(todayIndex+1)),tasks.find(t=>t.task_key==="cyber-"+(todayIndex+1))].filter(Boolean) as Quest[] : [];
-  const weekStart=addDays(todayKey,-((dateFromKey(todayKey).getDay()+6)%7));
   const weekDays=Array.from({length:7},(_,i)=>addDays(weekStart,i));
   const weekStudyIndex=studyIndexOnDate(planSettings.startDate,weekStart,planSettings.studyDays);
   const curriculumWeek=Math.floor(weekStudyIndex/7)+1;
