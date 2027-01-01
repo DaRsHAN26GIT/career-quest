@@ -140,7 +140,7 @@ export default function Home() {
   useEffect(()=>{if(!focusActive)return;const id=window.setInterval(()=>setFocusSeconds(s=>{if(s<=1){window.clearInterval(id);setFocusActive(false);setFocusSessions(old=>[...old,{date:localDate(new Date()),minutes:25}]);setNotice("25-minute focus session saved.");return 0;}return s-1}),1000);return()=>window.clearInterval(id)},[focusActive]);
 
   useEffect(() => {
-    try { const saved = localStorage.getItem("career-quest-tasks"); if (saved) { const parsed=JSON.parse(saved); if(Array.isArray(parsed)) setTasks(normalizeTasks(parsed)); } } catch { setNotice("Saved task progress could not be read. The starter plan is loaded."); }
+    try { const saved = localStorage.getItem("career-quest-tasks"); if (saved) { const parsed=JSON.parse(saved); if(Array.isArray(parsed)){const savedTasks=normalizeTasks(parsed);const byKey=new Map(savedTasks.map(t=>[t.task_key,t]));setTasks(normalizeTasks(makeStarterTasks().map(t=>byKey.get(t.task_key)||t)));} } } catch { setNotice("Saved task progress could not be read. The starter plan is loaded."); }
     if (!supabase) return;
     supabase.auth.getSession().then(({data}) => setSessionEmail(data.session?.user.email ?? null));
     const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,session) => setSessionEmail(session?.user.email ?? null));
