@@ -247,7 +247,7 @@ export default function Home() {
         {planSettings.status==="paused"?<div className="panel"><h2>Your plan is paused</h2><p>Your progress is preserved. Resume whenever you are ready from Settings.</p><button className="primary" onClick={()=>{const next={...planSettings,status:"active" as const};setPlanSettings(next);localStorage.setItem("career-quest-settings",JSON.stringify(next));setNotice("Plan resumed.");}}>Resume plan</button></div>:todayTasks.length>0?todayTasks.map(q=><QuestRow key={q.task_key} quest={q} onToggle={toggleTask}/>):<div className="panel"><h2>No tasks scheduled today</h2><p>Choose your study days in Settings, or use today for rest and revision.</p></div>}
         <div className="panel"><div className="eyebrow">SUGGESTED DAILY ROUTINE</div><h2>Study blocks</h2><div className="time-blocks"><div><b>45 min</b><span>DSA: learn and solve</span></div><div><b>35 min</b><span>Cybersecurity lesson</span></div><div><b>30 min</b><span>Hands-on practice or project</span></div><div><b>10 min</b><span>Notes and revision</span></div></div><p>These are suggested blocks, not recorded study hours.</p></div>
       </>}
-      {tab==="Week"&&<>
+      {tab==="Plan"&&<>
         <PageIntro eyebrow="PLAN THE NEXT SEVEN DAYS" title="Weekly work" desc="See the complete week's DSA and cybersecurity tasks. Expand a task to open its learning guide."/>
         <div className="panel"><div className="eyebrow">WEEK AT A GLANCE</div><h2>{prettyDate(weekStart)} – {prettyDate(weekDays[6])}</h2><p>{weekPlan.reduce((n,d)=>n+d.items.length,0)} tasks scheduled · {(planSettings.dailyMinutes*planSettings.studyDays.length/60).toFixed(1)} target hours per full week</p></div>
         <div className="weekly-curriculum">
